@@ -1,0 +1,10 @@
+{
+  "apiKey": "AIzaSyCeuoJfaesiwDtBqu33iSjbMZnmMIbB2e4",
+  "authDomain": "fynora-play.firebaseapp.com",
+  "databaseURL": "https://fynora-play-default-rtdb.asia-southeast1.firebasedatabase.app",
+  "projectId": "fynora-play",
+  "storageBucket": "fynora-play.firebasestorage.app",
+  "messagingSenderId": "437044677353",
+  "appId": "1:437044677353:web:1e8b9e4158e56cc197fe78",
+  "firestoreDatabaseId": "(default)"
+}

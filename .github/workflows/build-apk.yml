@@ -8,7 +8,7 @@ on:
       version:
         description: 'Release version (X.Y.Z, without the v prefix)'
         required: true
-        default: '1.0.0'
+        default: '1.0.1'
         type: string
       publish_release:
         description: 'Publish a GitHub Release with the APK attached'
@@ -81,21 +81,51 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Configure release signing and Firebase config
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          cp google-services.json android/app/google-services.json
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+          python3 - <<'PYEOF'
+          import pathlib
+          p=pathlib.Path('android/app/build.gradle')
+          s=p.read_text()
+          signing="""    signingConfigs {
+              release {
+                  storeFile file('release.jks')
+                  storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                  keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                  keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+              }
+          }
+          """
+          assert 'signingConfigs' not in s
+          s=s.replace('    buildTypes {', signing+'    buildTypes {',1)
+          s=s.replace('        release {','        release {\n            signingConfig signingConfigs.release',1)
+          p.write_text(s)
+          print('signing configured')
+          PYEOF
+      - name: Build release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
       - name: Name APK for release
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk "fynora-play-v${VERSION}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "fynora-play-v${VERSION}.apk"
           ls -lh "fynora-play-v${VERSION}.apk"
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "fynora-play-v${VERSION}.apk" | grep -E "Signer #1 certificate (DN|SHA-1|SHA-256)"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fynora-play-v${{ env.VERSION }}-debug-apk
+          name: fynora-play-v${{ env.VERSION }}-release-apk
           path: fynora-play-v${{ env.VERSION }}.apk
           if-no-files-found: error
           retention-days: 14
@@ -116,7 +146,7 @@ jobs:
           - In-app update check: the app checks GitHub Releases on launch and shows an update banner with a direct APK download when a newer version is published.
           - Install: download the APK, allow installs from your browser/files app if Android asks, then open the APK.
 
-          > Note: this APK is debug-signed. Android only allows updating over an existing install when the signing key matches, so a future release signed with a different key may require uninstalling the old app first. A stable release keystore should be added before wide distribution.
+          > Note: this APK is release-signed with the persistent Fynora Play keystore. Users upgrading from the debug-signed v1.0.0 must uninstall it first, because Android does not allow updating across different signing keys.
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber

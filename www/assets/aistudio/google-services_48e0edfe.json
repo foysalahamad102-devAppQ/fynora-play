@@ -1,34 +1,34 @@
 {
   "project_info": {
-    "project_number": "688759717327",
-    "firebase_url": "https://gujhhgg-9de27-default-rtdb.firebaseio.com",
-    "project_id": "gujhhgg-9de27",
-    "storage_bucket": "gujhhgg-9de27.firebasestorage.app"
+    "project_number": "437044677353",
+    "firebase_url": "https://fynora-play-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "fynora-play",
+    "storage_bucket": "fynora-play.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:688759717327:android:cbb78ff0c32136f5dce6ba",
+        "mobilesdk_app_id": "1:437044677353:android:d2a2ed4278fe008c97fe78",
         "android_client_info": {
-          "package_name": "com.kurostream.app"
+          "package_name": "com.fynoraplay.app"
         }
       },
       "oauth_client": [
         {
-          "client_id": "688759717327-ofmcji3oihansg8brpotjqmd7f885c5e.apps.googleusercontent.com",
+          "client_id": "437044677353-8fnhdqrn1ub05mp1f8o76kbhikak0hl8.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyBLIP4K-mIjlxhbPjZaMMT49Xk4_wx-mug"
+          "current_key": "AIzaSyBHJZeupycFStLHgjHTs5bOGckFOTrfkJs"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "688759717327-ofmcji3oihansg8brpotjqmd7f885c5e.apps.googleusercontent.com",
+              "client_id": "437044677353-8fnhdqrn1ub05mp1f8o76kbhikak0hl8.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

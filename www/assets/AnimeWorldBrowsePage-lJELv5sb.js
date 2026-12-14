@@ -1,0 +1,1 @@
+import"./rolldown-runtime-BWaJ3C7D.js";import{$t as e}from"./vendor-icons-C_lVq0Vj.js";import{f as t}from"./index-Cssn67cp.js";import{i as n}from"./vendor-motion-DTjYDbrJ.js";e();var r=n(),i=()=>(0,r.jsx)(t,{defaultTab:`home`,showBackHomeLink:!0});export{i as AnimeWorldBrowsePage};

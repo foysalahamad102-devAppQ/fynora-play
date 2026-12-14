@@ -4,9 +4,21 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (X.Y.Z, without the v prefix)'
+        required: true
+        default: '1.0.0'
+        type: string
+      publish_release:
+        description: 'Publish a GitHub Release with the APK attached'
+        required: true
+        default: true
+        type: boolean
 
+# write is required so the workflow can create the release and tag.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -16,6 +28,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Push builds have no input and fall back to the current version;
+      # only manual dispatch builds publish a release.
+      VERSION: ${{ inputs.version || '1.0.0' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,8 +51,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Stamp version into update check
+        run: |
+          set -euo pipefail
+          VERSION="${VERSION#v}"
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version must look like X.Y.Z (got: $VERSION)"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          sed -i -E "s/var CURRENT_VERSION = '[^']*';/var CURRENT_VERSION = '$VERSION';/" www/update-check.js
+          grep "CURRENT_VERSION" www/update-check.js
+
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Set Android version
+        run: |
+          set -euo pipefail
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          VERSION_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" android/app/build.gradle
+          grep -E 'versionCode|versionName' android/app/build.gradle
 
       - name: Generate icon & splash
         run: npx @capacitor/assets generate --android || true
@@ -50,10 +87,40 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Name APK for release
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "fynora-play-v${VERSION}.apk"
+          ls -lh "fynora-play-v${VERSION}.apk"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fynora-play-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: fynora-play-v${{ env.VERSION }}-debug-apk
+          path: fynora-play-v${{ env.VERSION }}.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          APK="fynora-play-v${VERSION}.apk"
+          cat > release-notes.md <<EOF
+          ## Fynora Play v${VERSION}
+
+          Direct APK download: **${APK}** (attached below).
+
+          - In-app update check: the app checks GitHub Releases on launch and shows an update banner with a direct APK download when a newer version is published.
+          - Install: download the APK, allow installs from your browser/files app if Android asks, then open the APK.
+
+          > Note: this APK is debug-signed. Android only allows updating over an existing install when the signing key matches, so a future release signed with a different key may require uninstalling the old app first. A stable release keystore should be added before wide distribution.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "Fynora Play v${VERSION}" --notes-file release-notes.md --target "$GITHUB_SHA"
+          fi
+          gh release view "$TAG" --json url,tagName,assets

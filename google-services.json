@@ -17,6 +17,22 @@
         {
           "client_id": "437044677353-8fnhdqrn1ub05mp1f8o76kbhikak0hl8.apps.googleusercontent.com",
           "client_type": 3
+        },
+        {
+          "client_id": "437044677353-6jeatvov42obflhghvguo0l2if7oem6s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fynoraplay.app",
+            "certificate_hash": "11df0a906d6f84fa335346973d86e1684aeda38b"
+          }
+        },
+        {
+          "client_id": "437044677353-gul3gac9n748rqln10983pb2k43lje1q.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fynoraplay.app",
+            "certificate_hash": "411db61f7c1f51adbcc950e0b1da75e3393cbfb6"
+          }
         }
       ],
       "api_key": [
